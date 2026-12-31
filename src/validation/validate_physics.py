@@ -129,6 +129,17 @@ def test_deploy_only_what_tyres_transmit():
         'Deployed battery energy must reach the wheels'
     print('PASS: deployed power reaches the wheels at %d nodes' % on.sum())
 
+def test_fuel_follows_ice_power_delivered():
+    # With grip never limiting, the ICE runs at P_ICE_max all lap, so
+    # fuel used = fuel_rate * t, with or without MGU-K deployment
+    from dataclasses import replace
+    cp = replace(CarParams(), mu_eff_min=10.0, mu_eff_max=10.0)
+    res = run_lap(cp, TrackParams())
+    used = cp.fuel_init - res['fuel'][-1]
+    exact = 0.032 * res['t'][-1]
+    assert abs(used - exact) < 1e-9, 'Fuel used %.4f kg, expected %.4f kg' % (used, exact)
+    print('PASS: fuel used %.4f kg = 0.032 kg/s x t' % used)
+
 def run_all():
     tests = [
         test_grip_window_peak,
@@ -147,6 +158,7 @@ def run_all():
         test_mu_effective_matches_published_equation,
         test_regen_within_braking_work,
         test_deploy_only_what_tyres_transmit,
+        test_fuel_follows_ice_power_delivered,
     ]
     passed = 0; failed = 0
     for t in tests:

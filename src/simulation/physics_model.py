@@ -334,8 +334,10 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
         SOC_new = float(np.clip(SOC + dSOC, 0.20, 0.95))
 
         # 14. fuel mass
+        # fuel follows ICE shaft power only; MGU-K energy comes from the battery
+        P_ICE    = min(cp.P_ICE_max, F_drive * v_safe / cp.eta_dt)
         fuel_new = float(np.clip(
-            fuel - cp.fuel_rate * (P_drive / cp.P_ICE_max) * dt_i,
+            fuel - cp.fuel_rate * (P_ICE / cp.P_ICE_max) * dt_i,
             0.0, cp.fuel_init
         ))
 

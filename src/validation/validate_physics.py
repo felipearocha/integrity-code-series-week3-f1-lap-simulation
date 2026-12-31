@@ -119,6 +119,16 @@ def test_regen_within_braking_work():
         'Regen must not exceed braking power, worst excess %.0f W' % (charge - limit).max()
     print('PASS: regen within braking power')
 
+def test_deploy_only_what_tyres_transmit():
+    # wheel power F_drive v = eta_dt (P_ICE + P_MGUK) whenever the battery deploys
+    cp = CarParams(); res = run_lap(cp, TrackParams())
+    P = res['P_MGUK_kW'] * 1e3
+    on = P > 0
+    wheel = (res['F_drive'] * res['v'])[on]
+    assert on.any() and np.allclose(wheel, cp.eta_dt * (cp.P_ICE_max + P[on]), rtol=1e-9), \
+        'Deployed battery energy must reach the wheels'
+    print('PASS: deployed power reaches the wheels at %d nodes' % on.sum())
+
 def run_all():
     tests = [
         test_grip_window_peak,
@@ -136,6 +146,7 @@ def run_all():
         test_track_is_closed,
         test_mu_effective_matches_published_equation,
         test_regen_within_braking_work,
+        test_deploy_only_what_tyres_transmit,
     ]
     passed = 0; failed = 0
     for t in tests:

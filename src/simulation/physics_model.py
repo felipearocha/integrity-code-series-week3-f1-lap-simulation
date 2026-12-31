@@ -213,7 +213,9 @@ def ers_power(v: float, F_trac_max: float, SOC: float,
     else:
         # deploy zone - gate on SOC
         gamma = float(np.clip((SOC - 0.35) / 0.25, 0.0, 1.0))
-        P_deploy = gamma * 0.55 * cp.P_MGUK_max
+        # no more than the tyres can transmit on top of the ICE
+        P_spare = max(F_trac_max * v / cp.eta_dt - cp.P_ICE_max, 0.0)
+        P_deploy = min(gamma * 0.55 * cp.P_MGUK_max, P_spare)
         return P_deploy, P_deploy
 
 

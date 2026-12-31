@@ -306,7 +306,7 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
 
         # 8. longitudinal forces
         theta_g  = grade[i]
-        F_roll   = cp.Crr * cp.m_car * G * np.cos(theta_g)
+        F_roll   = cp.Crr * (cp.m_car * G * np.cos(theta_g) + F_down)
         F_grade  = cp.m_car * G * np.sin(theta_g)
 
         # 9. acceleration and velocity update

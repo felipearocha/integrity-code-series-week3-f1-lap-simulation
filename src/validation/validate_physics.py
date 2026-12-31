@@ -140,6 +140,18 @@ def test_fuel_follows_ice_power_delivered():
     assert abs(used - exact) < 1e-9, 'Fuel used %.4f kg, expected %.4f kg' % (used, exact)
     print('PASS: fuel used %.4f kg = 0.032 kg/s x t' % used)
 
+def test_rolling_resistance_uses_normal_load():
+    # Solve the equation of motion for F_roll: it must equal
+    # Crr (m g cos(theta) + F_down), the same normal load the tyres grip with
+    cp = CarParams(); res = run_lap(cp, TrackParams())
+    v, th = res['v'], res['track']['grade']
+    F_roll = (res['F_drive'] - res['F_drag'] - res['F_brake'] - 7534.08 * np.sin(th))[:-1] \
+        - 768.0 * np.diff(v) / res['dt'][:-1]
+    exact = 0.012 * (7534.08 * np.cos(th) + res['F_down'])[:-1]
+    assert np.allclose(F_roll, exact, rtol=0, atol=1e-6), \
+        'Rolling resistance must use weight plus downforce'
+    print('PASS: F_roll = Crr N')
+
 def run_all():
     tests = [
         test_grip_window_peak,
@@ -159,6 +171,7 @@ def run_all():
         test_regen_within_braking_work,
         test_deploy_only_what_tyres_transmit,
         test_fuel_follows_ice_power_delivered,
+        test_rolling_resistance_uses_normal_load,
     ]
     passed = 0; failed = 0
     for t in tests:

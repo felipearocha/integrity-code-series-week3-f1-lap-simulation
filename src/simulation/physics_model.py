@@ -197,7 +197,8 @@ def mu_effective(T: float, wear: float, cp: CarParams) -> float:
 # ── ERS helpers ───────────────────────────────────────────────────────────────
 
 def ers_power(v: float, F_trac_max: float, SOC: float,
-              brake_proxy: float, cp: CarParams) -> Tuple[float, float]:
+              brake_proxy: float, cp: CarParams,
+              F_brake: float) -> Tuple[float, float]:
     """
     Returns (P_MGUK, P_bat).
     P_MGUK > 0  = deploy
@@ -205,7 +206,9 @@ def ers_power(v: float, F_trac_max: float, SOC: float,
     """
     if brake_proxy > 0.35:
         # regen zone
-        P_regen = min(cp.P_regen_max, 0.35 * F_trac_max * v)
+        # the battery cannot take more than the braking force removes from the car
+        P_regen = min(cp.P_regen_max, 0.35 * F_trac_max * v,
+                      cp.eta_dt * F_brake * v)
         return -P_regen, -P_regen
     else:
         # deploy zone - gate on SOC
@@ -246,6 +249,8 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
     mu_arr       = np.zeros(N)
     PMGUK_arr    = np.zeros(N)
     dt_arr       = np.zeros(N)
+    Fdrive_arr   = np.zeros(N)
+    Fbrake_arr   = np.zeros(N)
     t_arr        = np.zeros(N)
 
     # initial state
@@ -285,8 +290,12 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
         # 5. brake proxy (curvature-based approximation)
         brake_proxy = float(np.clip(abs(kap_i) / 0.04, 0.0, 1.0))
 
-        # 6. ERS
-        P_MGUK, P_bat = ers_power(v, F_tmax, SOC, brake_proxy, cp)
+        # 6. brake force, then ERS (regen is part of the braking work)
+        F_brake  = float(np.clip(
+            mu_eff * F_down * 0.55 * brake_proxy,
+            0.0, F_tmax
+        ))
+        P_MGUK, P_bat = ers_power(v, F_tmax, SOC, brake_proxy, cp, F_brake)
 
         # 7. total drive power
         P_drive = cp.eta_dt * (cp.P_ICE_max + max(P_MGUK, 0.0))
@@ -297,10 +306,6 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
         theta_g  = grade[i]
         F_roll   = cp.Crr * cp.m_car * G * np.cos(theta_g)
         F_grade  = cp.m_car * G * np.sin(theta_g)
-        F_brake  = float(np.clip(
-            mu_eff * F_down * 0.55 * brake_proxy,
-            0.0, F_tmax
-        ))
 
         # 9. acceleration and velocity update
         a_long  = (F_drive - F_drag - F_roll - F_grade - F_brake) / cp.m_car
@@ -346,6 +351,8 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
         mu_arr[i]    = mu_eff
         PMGUK_arr[i] = P_MGUK
         dt_arr[i]    = dt_i
+        Fdrive_arr[i] = F_drive
+        Fbrake_arr[i] = F_brake
         t_arr[i]     = t_elapsed
 
         t_elapsed += dt_i
@@ -376,6 +383,8 @@ def run_lap(cp: CarParams, tp: TrackParams, verbose: bool = False) -> dict:
         "mu_eff":     mu_arr,
         "P_MGUK_kW":  PMGUK_arr / 1e3,
         "dt":         dt_arr,
+        "F_drive":    Fdrive_arr,
+        "F_brake":    Fbrake_arr,
         "t":          t_arr,
         "lap_time":   float(np.sum(dt_arr)),
         "track":      track,

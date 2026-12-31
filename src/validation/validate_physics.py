@@ -110,6 +110,15 @@ def test_mu_effective_matches_published_equation():
     assert abs(mu_effective(95.0, 0.5, CarParams()) - 1.7325) < 1e-12,         'mu_eff must match the README equation'
     print('PASS: mu_eff matches the published equation')
 
+def test_regen_within_braking_work():
+    # Energy conservation: charging power <= eta_dt * F_brake * v at every node
+    cp = CarParams(); res = run_lap(cp, TrackParams())
+    charge = np.maximum(-res['P_MGUK_kW'] * 1e3, 0.0)
+    limit = cp.eta_dt * res['F_brake'] * res['v']
+    assert charge.sum() > 0 and (charge <= limit + 1e-6).all(), \
+        'Regen must not exceed braking power, worst excess %.0f W' % (charge - limit).max()
+    print('PASS: regen within braking power')
+
 def run_all():
     tests = [
         test_grip_window_peak,
@@ -126,6 +135,7 @@ def run_all():
         test_traction_ceiling_uses_total_normal_load,
         test_track_is_closed,
         test_mu_effective_matches_published_equation,
+        test_regen_within_braking_work,
     ]
     passed = 0; failed = 0
     for t in tests:

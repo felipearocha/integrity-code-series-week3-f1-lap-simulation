@@ -110,6 +110,48 @@ def test_mu_effective_matches_published_equation():
     assert abs(mu_effective(95.0, 0.5, CarParams()) - 1.7325) < 1e-12,         'mu_eff must match the README equation'
     print('PASS: mu_eff matches the published equation')
 
+def test_regen_within_braking_work():
+    # Energy conservation: charging power <= eta_dt * F_brake * v at every node
+    cp = CarParams(); res = run_lap(cp, TrackParams())
+    charge = np.maximum(-res['P_MGUK_kW'] * 1e3, 0.0)
+    limit = cp.eta_dt * res['F_brake'] * res['v']
+    assert charge.sum() > 0 and (charge <= limit + 1e-6).all(), \
+        'Regen must not exceed braking power, worst excess %.0f W' % (charge - limit).max()
+    print('PASS: regen within braking power')
+
+def test_deploy_only_what_tyres_transmit():
+    # wheel power F_drive v = eta_dt (P_ICE + P_MGUK) whenever the battery deploys
+    cp = CarParams(); res = run_lap(cp, TrackParams())
+    P = res['P_MGUK_kW'] * 1e3
+    on = P > 0
+    wheel = (res['F_drive'] * res['v'])[on]
+    assert on.any() and np.allclose(wheel, cp.eta_dt * (cp.P_ICE_max + P[on]), rtol=1e-9), \
+        'Deployed battery energy must reach the wheels'
+    print('PASS: deployed power reaches the wheels at %d nodes' % on.sum())
+
+def test_fuel_follows_ice_power_delivered():
+    # With grip never limiting, the ICE runs at P_ICE_max all lap, so
+    # fuel used = fuel_rate * t, with or without MGU-K deployment
+    from dataclasses import replace
+    cp = replace(CarParams(), mu_eff_min=10.0, mu_eff_max=10.0)
+    res = run_lap(cp, TrackParams())
+    used = cp.fuel_init - res['fuel'][-1]
+    exact = 0.032 * res['t'][-1]
+    assert abs(used - exact) < 1e-9, 'Fuel used %.4f kg, expected %.4f kg' % (used, exact)
+    print('PASS: fuel used %.4f kg = 0.032 kg/s x t' % used)
+
+def test_rolling_resistance_uses_normal_load():
+    # Solve the equation of motion for F_roll: it must equal
+    # Crr (m g cos(theta) + F_down), the same normal load the tyres grip with
+    cp = CarParams(); res = run_lap(cp, TrackParams())
+    v, th = res['v'], res['track']['grade']
+    F_roll = (res['F_drive'] - res['F_drag'] - res['F_brake'] - 7534.08 * np.sin(th))[:-1] \
+        - 768.0 * np.diff(v) / res['dt'][:-1]
+    exact = 0.012 * (7534.08 * np.cos(th) + res['F_down'])[:-1]
+    assert np.allclose(F_roll, exact, rtol=0, atol=1e-6), \
+        'Rolling resistance must use weight plus downforce'
+    print('PASS: F_roll = Crr N')
+
 def run_all():
     tests = [
         test_grip_window_peak,
@@ -126,6 +168,10 @@ def run_all():
         test_traction_ceiling_uses_total_normal_load,
         test_track_is_closed,
         test_mu_effective_matches_published_equation,
+        test_regen_within_braking_work,
+        test_deploy_only_what_tyres_transmit,
+        test_fuel_follows_ice_power_delivered,
+        test_rolling_resistance_uses_normal_load,
     ]
     passed = 0; failed = 0
     for t in tests:

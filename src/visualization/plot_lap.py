@@ -105,7 +105,7 @@ def hero_telemetry(res: dict, path: str):
     axes[3].axhline(35, color=RED, lw=0.8, ls="--", alpha=0.6, label="Deploy gate 35%")
     axes[3].legend(fontsize=9, loc="upper right")
 
-    # regen ceiling that produces the flat negative segments
+    # regen ceiling, for reference
     axes[4].axhline(-cp.P_regen_max / 1e3, color=GRY, lw=0.6, ls=":", alpha=0.7,
                     label=f"regen ceiling −{cp.P_regen_max/1e3:.0f} kW")
     axes[4].legend(fontsize=9, loc="lower left")

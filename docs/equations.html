@@ -206,7 +206,7 @@ m_{\text{car}}\,\frac{dv}{dt} \;=\; F_{\text{drive}} - F_{\text{drag}} - F_{\tex
 $$
 with the resistive terms
 $$
-F_{\text{roll}} \;=\; C_{rr}\,m_{\text{car}}\,g\,\cos\theta,
+F_{\text{roll}} \;=\; C_{rr}\,\bigl(m_{\text{car}}\,g\,\cos\theta + F_{\text{down}}\bigr),
 \qquad
 F_{\text{grade}} \;=\; m_{\text{car}}\,g\,\sin\theta
 $$
@@ -262,6 +262,12 @@ $$
 \frac{d\,\text{SOC}}{dt} \;=\; -\frac{P_{\text{bat}}}{E_{\text{bat}}}
 $$
 with $P_{\text{bat}}>0$ on deploy and $P_{\text{bat}}<0$ on regeneration; deploy is gated on SOC and braking is the regen trigger.
+Both are bounded by what the car can take or give:
+$$
+P_{\text{deploy}} \;\le\; \max\!\left(\frac{F_{\text{trac,max}}\,v}{\eta_{dt}} - P_{\text{ICE}},\; 0\right),
+\qquad
+P_{\text{regen}} \;\le\; \eta_{dt}\,F_{\text{brake}}\,v
+$$
 <p class="src">[ASSUMED] Battery energy balance with a deploy/regen gate; power ceilings ($P_{\text{MGU-K,max}}$, $P_{\text{regen,max}}$) and $E_{\text{bat}}$ are model parameters.</p>
 <p>Code: <span class="code-ref">src/simulation/physics_model.py → ers_power, run_lap (SOC ODE)</span>.</p>
 </div>
@@ -285,7 +291,7 @@ the six states ($m,\ v,\ \text{SOC},\ \text{fuel},\ T_{\text{tire}},\ \text{wear
 </div>
 
 <footer>
-  Integrity Code Series — Week 3 · Felipe Rocha · 14 / 14 physics-consistency tests passing<br>
+  Integrity Code Series — Week 3 · Felipe Rocha · 18 / 18 physics-consistency tests passing<br>
   Browse the generated panels in <code>assets/outputs/</code> for visual results.
 </footer>
 

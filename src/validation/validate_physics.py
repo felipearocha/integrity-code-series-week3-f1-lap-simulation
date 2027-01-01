@@ -181,7 +181,7 @@ def run_all():
             print('FAIL: ' + str(e)); failed += 1
         except Exception as e:
             print('ERROR: ' + str(e)); failed += 1
-    print('\nValidation complete: %d passed  %d failed' % (passed, failed))
+    print('\nVerification complete: %d passed  %d failed' % (passed, failed))
     return failed == 0
 
 if __name__ == '__main__':

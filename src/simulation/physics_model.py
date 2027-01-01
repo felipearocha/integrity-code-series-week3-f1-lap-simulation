@@ -44,6 +44,10 @@ Wear ODE:
 
 ERS state of charge ODE:
   dSOC/dt = -P_bat / E_bat
+  P_deploy <= max(F_trac_max v / eta_dt - P_ICE, 0),  P_regen <= eta_dt F_brake v
+
+Rolling resistance:
+  F_roll = Crr (m_car g cos(theta) + F_down)
 
 Integration:
   dt_i = ds / (v_i * cos(beta_i) + eps)

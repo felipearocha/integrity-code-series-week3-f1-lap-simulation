@@ -5,7 +5,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week3-f1-lap-simulation/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week3-f1-lap-simulation/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 14 passing](https://img.shields.io/badge/tests-14%20passing-brightgreen.svg)](src/validation/validate_physics.py)
+[![Tests: 18 passing](https://img.shields.io/badge/tests-18%20passing-brightgreen.svg)](src/validation/validate_physics.py)
 
 Physics-informed F1 lap simulation: six first-order state equations and an algebraic
 slip-angle proxy, integrated along arc length (space-marched scheme).
@@ -33,15 +33,15 @@ Default run (`python run_all.py`), measured on this repository:
 
 | Output | Value |
 |---|---|
-| Lap time | 51.94 s |
-| Average speed | 228.7 km/h |
-| Top speed | 276.0 km/h |
-| SOC, start to end of lap | 85.0% to 36.3% |
+| Lap time | 51.66 s |
+| Average speed | 230.0 km/h |
+| Top speed | 290.8 km/h |
+| SOC, start to end of lap | 85.0% to 35.6% |
 | Tyre temperature range | 38.1 to 55.0 C |
 | Effective friction | 0.40 at every node (the lower clip) |
-| Wear at end of lap | 1.77% |
-| Fuel used | 1.72 kg |
-| Peak lateral demand | 8.27 g |
+| Wear at end of lap | 1.78% |
+| Fuel used | 1.48 kg |
+| Peak lateral demand | 8.20 g |
 
 These are outputs of a synthetic track and assumed coefficients, not a prediction for any real
 car or circuit.
@@ -86,6 +86,12 @@ $F_{\text{drive}} = \min(F_{\text{trac,max}},\, P_{\text{drive}}/v)$.
 m_{\text{car}}\,\frac{dv}{dt} \;=\; F_{\text{drive}} - F_{\text{drag}} - F_{\text{roll}} - F_{\text{grade}} - F_{\text{brake}}
 ```
 
+Rolling resistance acts on the same normal load as the traction ceiling, on a grade angle $\theta$:
+
+```math
+F_{\text{roll}} \;=\; C_{rr}\,\bigl(m_{\text{car}}\,g\cos\theta + F_{\text{down}}\bigr), \qquad F_{\text{grade}} \;=\; m_{\text{car}}\,g\sin\theta
+```
+
 **Slip-angle proxy (algebraic):**
 
 ```math
@@ -125,6 +131,15 @@ $k_w$ the wear coefficient and $w$ the wear state (0 to 1).
 ```
 
 with $P_{\text{bat}}$ the battery power [W], positive on deploy, and $E_{\text{bat}}$ the usable energy [J].
+
+The battery only exchanges energy that the car can take or give:
+
+```math
+P_{\text{deploy}} \;\le\; \max\!\left(\frac{F_{\text{trac,max}}\,v}{\eta_{dt}} - P_{\text{ICE}},\; 0\right), \qquad P_{\text{regen}} \;\le\; \eta_{dt}\,F_{\text{brake}}\,v
+```
+
+with $\eta_{dt} = 0.92$ the drivetrain efficiency and $P_{\text{ICE}} = 450$ kW. Fuel burns on engine power only,
+$\dot m_{\text{fuel}} = 0.032\ \text{kg/s}\times\min\bigl(1,\, F_{\text{drive}}\,v / (\eta_{dt}\,P_{\text{ICE}})\bigr)$ `[ASSUMED]`.
 
 **Space-marched integration:**
 
@@ -169,7 +184,7 @@ integrity-code-series-week3-f1-lap-simulation/
 │   │   ├── plot_lap.py           # 5 static visualizations
 │   │   └── generate_gif.py       # Animated GIF of tyre thermal evolution
 │   └── validation/
-│       └── validate_physics.py   # 14 physics consistency tests
+│       └── validate_physics.py   # 18 physics consistency tests
 ├── docs/
 │   └── equations.html            # Rendered (MathJax) governing-equations reference
 ├── notebooks/
@@ -228,7 +243,9 @@ generation. Running run_all.py twice produces identical outputs.
   the lap time, and `sensitivity_v_mu.png` is flat in $\mu_0$. There is no measured tyre data
   here to calibrate $k_{\text{heat}}$, so it stays `[ASSUMED]` and was not retuned.
 - **No lateral grip limit.** Cornering speed is not capped by available grip: peak lateral
-  demand is 8.27 g. The lap time is therefore optimistic and is not a lap prediction.
+  demand is 8.20 g. The lap time is therefore optimistic and is not a lap prediction.
+- **Throttle and brake overlap.** The engine has no driver model: in corners the brake force
+  acts while the drive force is still applied.
 - **Fuel is one-way.** Fuel mass is integrated but does not change $m_{\text{car}}$, so it has no
   effect on the lap.
 - **Synthetic track.** The circuit is closed (one net revolution, zero end gap) but crosses
@@ -243,7 +260,7 @@ surface is therefore limited to code and parameter integrity. Mitigations in sco
 
 - **Tampering** — deterministic run (fixed seed 42) makes any change to code or
   parameters reproducible and diff-visible; the physics-consistency suite
-  (`src/validation/validate_physics.py`, 14 tests) fails closed if governing-equation
+  (`src/validation/validate_physics.py`, 18 tests) fails closed if governing-equation
   behaviour drifts (grip peak, SOC/temperature bounds, wear monotonicity, lap-time range).
 - **Information disclosure** — no proprietary data and no ML; all inputs are the
   published `CarParams`/`TrackParams` defaults.

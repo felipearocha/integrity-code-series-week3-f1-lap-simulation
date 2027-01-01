@@ -5,7 +5,7 @@ run_all.py
 Week 3  |  F1 Lap Simulation  |  INTEGRITY CODE SERIES
 
 Master execution script. Runs in this order:
-  1. Physics validation
+  1. Physics verification
   2. Lap simulation
   3. All visualizations
   4. GIF generation
@@ -20,13 +20,13 @@ print('=' * 60)
 print('INTEGRITY CODE SERIES  |  Week 3  |  F1 Lap Simulation')
 print('=' * 60)
 
-# Step 1: validation
-print('\nSTEP 1: Physics Validation')
+# Step 1: verification
+print('\nSTEP 1: Physics Verification')
 print('-' * 40)
 from validation.validate_physics import run_all as validate
 ok = validate()
 if not ok:
-    print('Validation failed. Aborting.')
+    print('Verification failed. Aborting.')
     sys.exit(1)
 
 # Step 2: run simulation

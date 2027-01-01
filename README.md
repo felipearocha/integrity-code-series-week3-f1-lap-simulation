@@ -192,7 +192,7 @@ integrity-code-series-week3-f1-lap-simulation/
 ├── assets/
 │   └── outputs/                  # Generated at run time; only lap_telemetry.png is tracked (README figure)
 ├── run_all.py                    # Master execution script
-├── pytest.ini                    # Test discovery config (collects the validation tests)
+├── pytest.ini                    # Test discovery config (collects the verification tests)
 ├── requirements.txt
 ├── CHANGELOG.md
 ├── CITATION.cff
@@ -210,13 +210,13 @@ pip install -r requirements.txt
 python run_all.py
 ```
 
-This single command runs validation, simulation, all visualizations,
+This single command runs verification, simulation, all visualizations,
 and the GIF generator in the correct dependency order.
 
 ### Individual modules
 
 ```bash
-# Physics validation only
+# Physics verification only
 python src/validation/validate_physics.py
 
 # Simulation only
@@ -233,6 +233,12 @@ python src/visualization/generate_gif.py
 
 Results are deterministic. Random seed is fixed at 42 in track geometry
 generation. Running run_all.py twice produces identical outputs.
+
+## Validation status
+
+**Not validated.** The checks in `src/validation/validate_physics.py` are verification: they test the code against its own equations, bounds and analytical limits. The track is synthetic and no measured lap time or telemetry is cited, so no output has been compared with measurements.
+
+Validation would need the geometry of a real circuit (curvature and grade against distance), the measured speed trace and lap time of a named car on it, and that car's mass, aerodynamic, power-unit and tyre data.
 
 ## Limitations
 
